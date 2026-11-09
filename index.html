@@ -12,6 +12,8 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <!-- QRCode generator lib for printing -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- SheetJS (xlsx) for direct Excel (.xlsx) export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
     * {
@@ -497,10 +499,14 @@
               </select>
             </div>
           </div>
-          <div class="flex items-center space-x-2 pt-2 lg:pt-0">
-            <button onclick="exportToCSV()" class="flex-1 sm:flex-initial px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition min-h-[40px] shadow-sm">
-              <i data-lucide="download" class="w-4 h-4"></i>
-              <span>Export CSV (เฉพาะที่คัดกรอง)</span>
+          <div class="flex flex-wrap items-center gap-2 pt-2 lg:pt-0">
+            <button onclick="exportToExcel()" class="flex-1 sm:flex-initial px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition min-h-[40px] shadow-sm" title="ส่งออกข้อมูลเป็นไฟล์ Excel (.xlsx)">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>Export Excel (.xlsx)</span>
+            </button>
+            <button onclick="exportToCSV()" class="flex-1 sm:flex-initial px-3 py-2.5 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition min-h-[40px]" title="ส่งออกข้อมูลเป็นไฟล์ CSV">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              <span>CSV</span>
             </button>
             <button id="btn-refresh-report" onclick="refreshReportData()" class="flex-1 sm:flex-initial px-3.5 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition min-h-[40px] shadow-sm" title="ดึงข้อมูลล่าสุดจาก Google Sheets">
               <i id="icon-refresh-report" data-lucide="refresh-cw" class="w-4 h-4"></i>
@@ -596,7 +602,8 @@
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
                 <tr>
-                  <th class="py-2 px-3">วัน - เวลา</th>
+                  <th class="py-2 px-3">วันที่</th>
+                  <th class="py-2 px-3">เวลา</th>
                   <th class="py-2 px-3">รปภ. ผู้ตรวจ</th>
                   <th class="py-2 px-3">สาขา</th>
                   <th class="py-2 px-3">จุดตรวจ (Zone)</th>
@@ -2106,6 +2113,73 @@
       alert(`บันทึกการแก้ไขจุดตรวจ ${zoneCode} ลง Google Sheets เรียบร้อยแล้ว`);
     }
 
+    // --- ฟังก์ชันจัดรูปแบบ วันที่ ให้เป็น YYYY-MM-DD ชัดเจน ป้องกันปัญหา ISO Timestamp ---
+    function formatDisplayDate(dateVal, timestamp, logId) {
+      if (!dateVal && !timestamp && !logId) return "";
+      const s = String(dateVal || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+
+      const logMatch = String(logId || "").match(/LOG-(\d{4})(\d{2})(\d{2})-\d{6}/);
+      if (logMatch) {
+        return `${logMatch[1]}-${logMatch[2]}-${logMatch[3]}`;
+      }
+
+      if (s.includes("T")) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+          const thaiDate = new Date(d.getTime() + (7 * 3600 * 1000) + (d.getTimezoneOffset() * 60000));
+          const y = thaiDate.getFullYear();
+          const m = String(thaiDate.getMonth() + 1).padStart(2, '0');
+          const dt = String(thaiDate.getDate()).padStart(2, '0');
+          return `${y}-${m}-${dt}`;
+        }
+      }
+
+      if (timestamp) {
+        const d = new Date(timestamp);
+        if (!isNaN(d.getTime())) {
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, '0');
+          const dt = String(d.getDate()).padStart(2, '0');
+          return `${y}-${m}-${dt}`;
+        }
+      }
+      return s;
+    }
+
+    // --- ฟังก์ชันจัดรูปแบบ เวลา ให้เป็น HH:mm:ss ชัดเจน ป้องกันปัญหา ISO Timestamp หรือ 1899-12-30 ---
+    function formatDisplayTime(timeVal, timestamp, logId) {
+      if (!timeVal && !timestamp && !logId) return "";
+      const s = String(timeVal || "").trim();
+      if (/^\d{2}:\d{2}(:\d{2})?$/.test(s)) return s.length === 5 ? s + ":00" : s;
+
+      const logMatch = String(logId || "").match(/LOG-\d{8}-(\d{2})(\d{2})(\d{2})/);
+      if (logMatch) {
+        return `${logMatch[1]}:${logMatch[2]}:${logMatch[3]}`;
+      }
+
+      if (s.includes("T")) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+          const hh = String(d.getHours()).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
+          const ss = String(d.getSeconds()).padStart(2, '0');
+          return `${hh}:${mm}:${ss}`;
+        }
+      }
+
+      if (timestamp) {
+        const d = new Date(timestamp);
+        if (!isNaN(d.getTime())) {
+          const hh = String(d.getHours()).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
+          const ss = String(d.getSeconds()).padStart(2, '0');
+          return `${hh}:${mm}:${ss}`;
+        }
+      }
+      return s;
+    }
+
     // --- ตั้งค่าปีและเดือนเริ่มต้นของตัวกรองรายงาน ---
     function initReportDateFilters() {
       const yearSelect = document.getElementById("report-year");
@@ -2119,8 +2193,9 @@
       // รวบรวมปีจากข้อมูลย้อนหลัง และอนาคต
       const yearsSet = new Set([currentYear - 2, currentYear - 1, currentYear, currentYear + 1]);
       APP_STATE.logs.forEach(l => {
-        if (l.date) {
-          const y = parseInt(l.date.split('-')[0], 10);
+        const dStr = formatDisplayDate(l.date, l.timestamp, l.logId);
+        if (dStr) {
+          const y = parseInt(dStr.split('-')[0], 10);
           if (!isNaN(y)) yearsSet.add(y);
         }
       });
@@ -2174,11 +2249,12 @@
 
       return APP_STATE.logs.filter(l => {
         let matchDate = true;
+        const dStr = formatDisplayDate(l.date, l.timestamp, l.logId);
         if (yearVal) {
           if (monthVal === "ALL") {
-            matchDate = l.date && l.date.indexOf(yearVal) === 0;
+            matchDate = dStr && dStr.indexOf(yearVal) === 0;
           } else {
-            matchDate = l.date && l.date.indexOf(`${yearVal}-${monthVal}`) === 0;
+            matchDate = dStr && dStr.indexOf(`${yearVal}-${monthVal}`) === 0;
           }
         }
         const matchFactory = factoryFilter === "ALL" || l.factory === factoryFilter;
@@ -2247,14 +2323,18 @@
         `).join("");
       }
 
-      // ตารางรายละเอียดบันทึกการตรวจ (Logs Table)
+      // ตารางรายละเอียดบันทึกการตรวจ (Logs Table) - แยกช่อง วันที่ และ เวลา ให้ดูง่าย
       const logsTbody = document.getElementById("logs-table-tbody");
       if (filteredLogs.length === 0) {
-        logsTbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400">ไม่พบประวัติการตรวจตามเงื่อนไขที่เลือก</td></tr>`;
+        logsTbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400">ไม่พบประวัติการตรวจตามเงื่อนไขที่เลือก</td></tr>`;
       } else {
-        logsTbody.innerHTML = filteredLogs.slice(0, 100).map(l => `
+        logsTbody.innerHTML = filteredLogs.slice(0, 100).map(l => {
+          const dStr = formatDisplayDate(l.date, l.timestamp, l.logId);
+          const tStr = formatDisplayTime(l.time, l.timestamp, l.logId);
+          return `
           <tr class="hover:bg-slate-50">
-            <td class="py-2 px-3 font-mono">${l.date} ${l.time}</td>
+            <td class="py-2 px-3 font-mono font-medium text-slate-800">${dStr}</td>
+            <td class="py-2 px-3 font-mono text-slate-600">${tStr}</td>
             <td class="py-2 px-3 font-medium">${l.guardName}</td>
             <td class="py-2 px-3">${l.factory}</td>
             <td class="py-2 px-3 font-semibold text-slate-800">${l.zoneCode}</td>
@@ -2266,8 +2346,99 @@
               </span>
             </td>
           </tr>
-        `).join("");
+        `;
+        }).join("");
       }
+    }
+
+    // --- Export ข้อมูลเป็น Excel (.xlsx) ที่มีคอลัมน์ วันที่ และ เวลา แยกจากกัน ---
+    function exportToExcel() {
+      const filteredLogs = getFilteredLogs();
+      if (!filteredLogs || filteredLogs.length === 0) {
+        alert("ไม่พบข้อมูลตามเงื่อนไขที่คัดกรองในขณะนี้ ไม่สามารถ Export ได้");
+        return;
+      }
+
+      if (typeof XLSX === "undefined") {
+        alert("กำลังสลับไป Export CSV เนื่องจากไลบรารี Excel (XLSX) ยังโหลดไม่เสร็จ");
+        exportToCSV();
+        return;
+      }
+
+      const yearVal = document.getElementById("report-year")?.value || "";
+      const monthVal = document.getElementById("report-month")?.value || "ALL";
+      const factoryFilter = document.getElementById("report-factory-filter")?.value || "ALL";
+      const guardFilter = document.getElementById("report-guard-filter")?.value || "ALL";
+
+      const rows = [
+        [
+          "Log ID",
+          "วันที่",
+          "เวลา",
+          "รหัส รปภ.",
+          "ชื่อ - สกุล รปภ.",
+          "สาขา/โรงงาน",
+          "รหัสจุดตรวจ (Zone)",
+          "ชื่อจุดตรวจ",
+          "พิกัด GPS (Lat)",
+          "พิกัด GPS (Lng)",
+          "ความแม่นยำ GPS (ม.)",
+          "ระยะห่าง (เมตร)",
+          "สถานะการตรวจ",
+          "หมายเหตุ"
+        ]
+      ];
+
+      filteredLogs.forEach(l => {
+        const d = formatDisplayDate(l.date, l.timestamp, l.logId);
+        const t = formatDisplayTime(l.time, l.timestamp, l.logId);
+        rows.push([
+          l.logId || "",
+          d,
+          t,
+          l.guardId || "",
+          l.guardName || "",
+          l.factory || "",
+          l.zoneCode || "",
+          l.zoneName || "",
+          l.lat !== undefined && l.lat !== null ? String(l.lat) : "",
+          l.lng !== undefined && l.lng !== null ? String(l.lng) : "",
+          l.accuracy !== undefined && l.accuracy !== null ? String(l.accuracy) : "",
+          l.distanceDiff !== undefined && l.distanceDiff !== null ? String(l.distanceDiff) : "",
+          l.status === "Verified" ? "ปกติ (Verified)" : (l.status === "Flagged" ? "นอกระยะ (Flagged)" : (l.status || "")),
+          l.note || ""
+        ]);
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+
+      // กำหนดความกว้างคอลัมน์ให้อ่านง่ายพอดีในโปรแกรม Excel
+      ws["!cols"] = [
+        { wch: 25 }, // Log ID
+        { wch: 14 }, // วันที่
+        { wch: 12 }, // เวลา
+        { wch: 12 }, // รหัส รปภ.
+        { wch: 22 }, // ชื่อ รปภ.
+        { wch: 18 }, // สาขา
+        { wch: 15 }, // จุดตรวจ
+        { wch: 32 }, // ชื่อจุดตรวจ
+        { wch: 14 }, // Lat
+        { wch: 14 }, // Lng
+        { wch: 12 }, // Accuracy
+        { wch: 14 }, // ระยะห่าง
+        { wch: 18 }, // สถานะ
+        { wch: 35 }  // หมายเหตุ
+      ];
+
+      XLSX.utils.book_append_sheet(wb, ws, "Patrol_Logs");
+
+      const fileDateLabel = monthVal === "ALL" ? `Year_${yearVal}` : `${yearVal}-${monthVal}`;
+      const fileFactoryLabel = factoryFilter !== "ALL" ? `_${factoryFilter}` : "";
+      const fileGuardLabel = guardFilter !== "ALL" ? `_Guard-${guardFilter}` : "";
+      const filename = `Guard_Patrol_${fileDateLabel}${fileFactoryLabel}${fileGuardLabel}.xlsx`;
+
+      XLSX.writeFile(wb, filename);
     }
 
     // --- Export ข้อมูล CSV เฉพาะรายการที่คัดกรองแล้ว (Filtered CSV Export) ---
@@ -2288,8 +2459,10 @@
       ];
 
       filteredLogs.forEach(l => {
+        const d = formatDisplayDate(l.date, l.timestamp, l.logId);
+        const t = formatDisplayTime(l.time, l.timestamp, l.logId);
         csvRows.push([
-          l.logId, l.date, l.time, l.guardId, `"${l.guardName}"`, `"${l.factory}"`, l.zoneCode, `"${l.zoneName}"`, l.lat, l.lng, l.distanceDiff, l.status, `"${l.note}"`
+          l.logId, d, t, l.guardId, `"${l.guardName}"`, `"${l.factory}"`, l.zoneCode, `"${l.zoneName}"`, l.lat, l.lng, l.distanceDiff, l.status, `"${l.note}"`
         ]);
       });
 
@@ -2398,7 +2571,12 @@
         const lRes = await fetch(`${APP_STATE.apiUrl}?action=getLogs&limit=200`);
         const lJson = await lRes.json();
         if (lJson.status === "success" && lJson.data.length > 0) {
-          APP_STATE.logs = lJson.data;
+          APP_STATE.logs = lJson.data.map(l => ({
+            ...l,
+            date: formatDisplayDate(l.date, l.timestamp, l.logId),
+            time: formatDisplayTime(l.time, l.timestamp, l.logId)
+          }));
+          initReportDateFilters();
           updateReportGuardFilterOptions();
           loadMonthlyReport();
         }
