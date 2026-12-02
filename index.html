@@ -315,6 +315,10 @@
             <i data-lucide="settings" class="w-3.5 h-3.5 text-amber-600"></i>
             <span>ตั้งค่า Google Sheets (Admin)</span>
           </button>
+          <button onclick="switchAdminSubTab('telegram')" id="subtab-telegram" class="whitespace-nowrap px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 transition flex items-center space-x-1.5 flex-shrink-0 min-h-[40px] hidden">
+            <i data-lucide="send" class="w-3.5 h-3.5 text-sky-600"></i>
+            <span>แจ้งเตือน Telegram (Admin)</span>
+          </button>
         </div>
 
         <!-- SubTab 1: จัดการ รปภ. -->
@@ -444,6 +448,86 @@
                 <li>คลิก <strong>ทำให้ใช้งานได้ (Deploy) &gt; การทำให้ใช้งานได้รายการใหม่ (New deployment)</strong></li>
                 <li>เลือกประเภท <strong>เว็บแอปพลิเคชัน (Web app)</strong>, กำหนด <em>ผู้มีสิทธิ์เข้าถึง (Who has access)</em> เป็น <strong>ทุกคน (Anyone)</strong></li>
                 <li>คัดลอก URL เว็บแอป (ที่ลงท้ายด้วย <code class="bg-blue-100 px-1 py-0.5 rounded text-blue-800 font-mono">/exec</code>) มาวางในช่องด้านบน</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- SubTab 4: ตั้งค่าแจ้งเตือนผ่านกลุ่ม Telegram (เฉพาะ Admin) -->
+        <div id="admin-sec-telegram" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start space-x-3">
+                <div class="p-2.5 rounded-xl bg-sky-50 text-sky-600 flex-shrink-0">
+                  <i data-lucide="send" class="w-6 h-6"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-800 text-base">ตั้งค่าแจ้งเตือนเข้ากลุ่ม Telegram (เฉพาะ Admin)</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">ส่งข้อความแจ้งเตือนอัตโนมัติเข้ากลุ่ม Telegram ทุกครั้งที่ รปภ. สแกน QR Code</p>
+                </div>
+              </div>
+              <span id="tg-status-badge" class="self-start sm:self-center text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                รอโหลดการตั้งค่า
+              </span>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-4 space-y-3.5">
+              <label class="flex items-center justify-between cursor-pointer bg-white border border-slate-200 rounded-xl px-3.5 py-3">
+                <div>
+                  <div class="text-xs font-bold text-slate-800">เปิดใช้งานแจ้งเตือนผ่าน Telegram</div>
+                  <div class="text-[11px] text-slate-500">แจ้งทันทีเมื่อบันทึกการสแกนลง Google Sheets สำเร็จ</div>
+                </div>
+                <input type="checkbox" id="tg-enabled-checkbox" class="w-5 h-5 accent-sky-600 rounded cursor-pointer">
+              </label>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Telegram Bot Token (จาก @BotFather):</label>
+                <div class="relative flex items-center">
+                  <input type="password" id="tg-bot-token-input" placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz" class="w-full bg-white border border-slate-300 rounded-xl pl-3.5 pr-10 py-2.5 text-xs font-mono outline-none focus:ring-2 focus:ring-sky-500 min-h-[44px]">
+                  <button type="button" onclick="toggleTgTokenVisibility()" class="absolute right-2.5 text-slate-400 hover:text-slate-600 p-1" title="แสดง/ซ่อน Token">
+                    <i id="tg-token-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Telegram Group Chat ID:</label>
+                <input type="text" id="tg-chat-id-input" placeholder="-1001234567890 หรือ -456789123" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-mono outline-none focus:ring-2 focus:ring-sky-500 min-h-[44px]">
+              </div>
+
+              <!-- ตัวอย่างรูปแบบข้อความ 3 บรรทัด -->
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+                <div class="text-[11px] font-bold text-emerald-800 mb-1.5 flex items-center space-x-1">
+                  <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                  <span>ตัวอย่างข้อความที่จะส่งเข้ากลุ่ม Telegram (3 บรรทัด):</span>
+                </div>
+                <div class="bg-white border border-emerald-100 rounded-lg px-3 py-2 text-xs font-mono text-slate-800 leading-relaxed whitespace-pre-line">Date/Time : 2/12/2569 05:20:47
+Security : นายสมศักดิ์ มั่นคง
+Check IN : Zone 1001</div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-200">
+                <button id="btn-save-telegram" onclick="saveTelegramSettings()" class="flex-1 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition shadow-sm min-h-[44px]">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  <span>บันทึกการตั้งค่า Telegram</span>
+                </button>
+                <button id="btn-test-telegram" onclick="testTelegramNotification()" class="flex-1 sm:flex-initial px-4 py-2.5 bg-slate-200 hover:bg-slate-300 active:bg-slate-400 text-slate-800 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition min-h-[44px]">
+                  <i data-lucide="send" class="w-4 h-4 text-sky-600"></i>
+                  <span>ทดสอบส่งข้อความเข้ากลุ่ม</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 sm:p-4 text-xs text-sky-900 space-y-1.5 leading-relaxed">
+              <div class="font-bold flex items-center space-x-1.5">
+                <i data-lucide="help-circle" class="w-4 h-4 text-sky-600"></i>
+                <span>วิธีหา Bot Token และ Group Chat ID ของ Telegram:</span>
+              </div>
+              <ol class="list-decimal list-inside space-y-1 text-slate-700">
+                <li>สร้าง Bot ใน Telegram โดยคุยกับ <strong>@BotFather</strong> พิมพ์ <code class="bg-sky-100 px-1 py-0.5 rounded font-mono">/newbot</code> เพื่อรับ <strong>Bot Token</strong></li>
+                <li>นำ Bot ที่สร้างเข้ากลุ่ม Telegram ที่ต้องการรับแจ้งเตือน</li>
+                <li>หา <strong>Chat ID</strong> ของกลุ่ม (เช่น เพิ่ม <strong>@RawDataBot</strong> หรือ <strong>@myidbot</strong> เข้ากลุ่มชั่วคราว หรือเปิดลิงก์ <code class="bg-sky-100 px-1 py-0.5 rounded font-mono text-[11px]">api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code> หลังพิมพ์ข้อความในกลุ่ม) จะได้เลขติดลบ เช่น <code class="bg-sky-100 px-1 py-0.5 rounded font-mono">-100...</code></li>
+                <li>นำมาใส่ในช่องด้านบน ติ๊กเปิดใช้งาน และกด <strong>บันทึก</strong> จากนั้นกด <strong>ทดสอบส่งข้อความเข้ากลุ่ม</strong></li>
               </ol>
             </div>
           </div>
@@ -1060,6 +1144,7 @@
       const btnHeader = document.getElementById("btn-header-config");
       const btnBanner = document.getElementById("btn-banner-config");
       const subtabSettings = document.getElementById("subtab-settings");
+      const subtabTelegram = document.getElementById("subtab-telegram");
 
       if (btnHeader) {
         if (isAdmin) btnHeader.classList.remove("hidden");
@@ -1078,6 +1163,10 @@
       if (subtabSettings) {
         if (isAdmin) subtabSettings.classList.remove("hidden");
         else subtabSettings.classList.add("hidden");
+      }
+      if (subtabTelegram) {
+        if (isAdmin) subtabTelegram.classList.remove("hidden");
+        else subtabTelegram.classList.add("hidden");
       }
     }
 
@@ -1353,9 +1442,11 @@
       const gSec = document.getElementById("admin-sec-guards");
       const cSec = document.getElementById("admin-sec-checkpoints");
       const sSec = document.getElementById("admin-sec-settings");
+      const tSec = document.getElementById("admin-sec-telegram");
       const gBtn = document.getElementById("subtab-guards");
       const cBtn = document.getElementById("subtab-checkpoints");
       const sBtn = document.getElementById("subtab-settings");
+      const tBtn = document.getElementById("subtab-telegram");
 
       const activeBtn = "whitespace-nowrap px-3.5 py-2 text-xs font-semibold rounded-xl bg-blue-600 text-white transition shadow-sm flex items-center space-x-1.5 flex-shrink-0 min-h-[40px]";
       const inactiveBtn = "whitespace-nowrap px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 transition flex items-center space-x-1.5 flex-shrink-0 min-h-[40px]";
@@ -1363,10 +1454,12 @@
       if (gSec) gSec.classList.add("hidden");
       if (cSec) cSec.classList.add("hidden");
       if (sSec) sSec.classList.add("hidden");
+      if (tSec) tSec.classList.add("hidden");
 
       if (gBtn) gBtn.className = inactiveBtn;
       if (cBtn) cBtn.className = inactiveBtn;
       if (sBtn) sBtn.className = inactiveBtn;
+      if (tBtn) tBtn.className = inactiveBtn;
 
       if (sub === 'guards') {
         if (gSec) gSec.classList.remove("hidden");
@@ -1379,6 +1472,10 @@
         if (sBtn) sBtn.className = activeBtn;
         const input = document.getElementById("admin-page-api-input");
         if (input) input.value = APP_STATE.apiUrl || "";
+      } else if (sub === 'telegram') {
+        if (tSec) tSec.classList.remove("hidden");
+        if (tBtn) tBtn.className = activeBtn;
+        loadTelegramSettings();
       }
       lucide.createIcons();
     }
@@ -1426,6 +1523,180 @@
         }
       } catch (err) {
         alert(`❌ เชื่อมต่อไม่สำเร็จ: ${err.message}\nโปรดตรวจสอบว่าได้ตั้งค่า Who has access เป็น Anyone ใน Apps Script แล้วหรือไม่`);
+      }
+    }
+
+    // --- จัดการการตั้งค่า Telegram Group Notification (เฉพาะ Admin) ---
+    function toggleTgTokenVisibility() {
+      const input = document.getElementById("tg-bot-token-input");
+      const icon = document.getElementById("tg-token-eye-icon");
+      if (!input) return;
+      if (input.type === "password") {
+        input.type = "text";
+        if (icon) icon.setAttribute("data-lucide", "eye-off");
+      } else {
+        input.type = "password";
+        if (icon) icon.setAttribute("data-lucide", "eye");
+      }
+      lucide.createIcons();
+    }
+
+    async function loadTelegramSettings() {
+      if (!APP_STATE.currentUser || APP_STATE.currentUser.role !== "Admin") return;
+      const badge = document.getElementById("tg-status-badge");
+      if (!APP_STATE.apiUrl || APP_STATE.isDemoMode) {
+        if (badge) {
+          badge.className = "self-start sm:self-center text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
+          badge.innerText = "โหมดตัวอย่าง (ต้องต่อ Google Sheets)";
+        }
+        return;
+      }
+
+      if (badge) {
+        badge.className = "self-start sm:self-center text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
+        badge.innerText = "กำลังโหลด...";
+      }
+
+      try {
+        const res = await fetch(APP_STATE.apiUrl, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "getTelegramSettings",
+            adminId: APP_STATE.currentUser.id,
+            adminPin: APP_STATE.currentUser.pin
+          })
+        });
+        const json = await res.json();
+        if (json.status === "success" && json.data) {
+          const chk = document.getElementById("tg-enabled-checkbox");
+          const tokenEl = document.getElementById("tg-bot-token-input");
+          const chatEl = document.getElementById("tg-chat-id-input");
+          if (chk) chk.checked = !!json.data.enabled;
+          if (tokenEl) tokenEl.value = json.data.botToken || "";
+          if (chatEl) chatEl.value = json.data.chatId || "";
+
+          if (badge) {
+            if (json.data.enabled && json.data.botToken && json.data.chatId) {
+              badge.className = "self-start sm:self-center text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+              badge.innerText = "เปิดแจ้งเตือนอยู่";
+            } else {
+              badge.className = "self-start sm:self-center text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700";
+              badge.innerText = "ปิดการแจ้งเตือน";
+            }
+          }
+        } else if (json.message === "Unknown action") {
+          if (badge) {
+            badge.className = "self-start sm:self-center text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
+            badge.innerText = "Apps Script ยังไม่อัปเดต";
+          }
+        } else {
+          if (badge) {
+            badge.className = "self-start sm:self-center text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800";
+            badge.innerText = "โหลดไม่สำเร็จ";
+          }
+        }
+      } catch (err) {
+        if (badge) {
+          badge.className = "self-start sm:self-center text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800";
+          badge.innerText = "เชื่อมต่อไม่ได้";
+        }
+      }
+    }
+
+    async function saveTelegramSettings() {
+      if (!APP_STATE.currentUser || APP_STATE.currentUser.role !== "Admin") {
+        alert("ขออภัย: มีเฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถแก้ไขการตั้งค่า Telegram ได้");
+        return;
+      }
+      if (!APP_STATE.apiUrl || APP_STATE.isDemoMode) {
+        alert("กรุณาเชื่อมต่อ Google Sheets Web App URL ให้สำเร็จก่อนบันทึกการตั้งค่า Telegram");
+        return;
+      }
+
+      const enabled = !!document.getElementById("tg-enabled-checkbox")?.checked;
+      const botToken = (document.getElementById("tg-bot-token-input")?.value || "").trim();
+      const chatId = (document.getElementById("tg-chat-id-input")?.value || "").trim();
+
+      if (enabled && (!botToken || !chatId)) {
+        alert("กรุณากรอก Bot Token และ Group Chat ID ให้ครบก่อนเปิดใช้งาน");
+        return;
+      }
+
+      const btn = document.getElementById("btn-save-telegram");
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch(APP_STATE.apiUrl, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "saveTelegramSettings",
+            adminId: APP_STATE.currentUser.id,
+            adminPin: APP_STATE.currentUser.pin,
+            enabled: enabled,
+            botToken: botToken,
+            chatId: chatId
+          })
+        });
+        const json = await res.json();
+        if (json.status === "success") {
+          alert("✅ " + (json.message || "บันทึกการตั้งค่า Telegram เรียบร้อยแล้ว"));
+          await loadTelegramSettings();
+        } else if (json.message === "Unknown action") {
+          alert("⚠️ Google Apps Script ยังเป็นเวอร์ชันเก่า กรุณานำโค้ดล่าสุดจาก backend/Code.gs ไป Deploy > New version ก่อนครับ");
+        } else {
+          alert("❌ บันทึกไม่สำเร็จ: " + (json.message || "ไม่ทราบสาเหตุ"));
+        }
+      } catch (err) {
+        alert("❌ เกิดข้อผิดพลาดในการเชื่อมต่อ: " + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function testTelegramNotification() {
+      if (!APP_STATE.currentUser || APP_STATE.currentUser.role !== "Admin") {
+        alert("ขออภัย: เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถทดสอบได้");
+        return;
+      }
+      if (!APP_STATE.apiUrl || APP_STATE.isDemoMode) {
+        alert("กรุณาเชื่อมต่อ Google Sheets Web App URL ก่อนทดสอบส่งข้อความ Telegram");
+        return;
+      }
+
+      const botToken = (document.getElementById("tg-bot-token-input")?.value || "").trim();
+      const chatId = (document.getElementById("tg-chat-id-input")?.value || "").trim();
+      if (!botToken || !chatId) {
+        alert("กรุณากรอก Bot Token และ Group Chat ID ก่อนกดทดสอบ");
+        return;
+      }
+
+      const btn = document.getElementById("btn-test-telegram");
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch(APP_STATE.apiUrl, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "testTelegram",
+            adminId: APP_STATE.currentUser.id,
+            adminPin: APP_STATE.currentUser.pin,
+            botToken: botToken,
+            chatId: chatId,
+            guardName: APP_STATE.currentUser.name
+          })
+        });
+        const json = await res.json();
+        if (json.status === "success") {
+          alert("✅ ส่งข้อความทดสอบเข้ากลุ่ม Telegram สำเร็จ!\n\nข้อความที่ส่ง:\n" + (json.preview || ""));
+        } else if (json.message === "Unknown action") {
+          alert("⚠️ Google Apps Script ยังเป็นเวอร์ชันเก่า กรุณาอัปเดตโค้ดล่าสุดใน Apps Script แล้วกด Deploy > New version");
+        } else {
+          alert("❌ ส่งข้อความไม่สำเร็จ: " + (json.message || "โปรดตรวจสอบ Bot Token, Chat ID และตรวจดูว่าได้เชิญ Bot เข้ากลุ่มแล้ว"));
+        }
+      } catch (err) {
+        alert("❌ เกิดข้อผิดพลาดในการเชื่อมต่อ: " + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
